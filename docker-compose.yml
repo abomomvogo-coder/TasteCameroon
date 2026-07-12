@@ -1,0 +1,77 @@
+version: '3.9'
+
+services:
+  recipes-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: recipes
+    volumes:
+      - recipes_data:/var/lib/postgresql/data
+      - ./recipes-service/src/seed.sql:/docker-entrypoint-initdb.d/seed.sql
+    ports:
+      - "5433:5432"
+
+  users-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: users
+    volumes:
+      - users_data:/var/lib/postgresql/data
+      - ./users-service/src/seed.sql:/docker-entrypoint-initdb.d/seed.sql
+    ports:
+      - "5434:5432"
+
+  recipes-service:
+    build: ./recipes-service
+    restart: unless-stopped
+    depends_on:
+      - recipes-db
+    environment:
+      PORT: 4001
+      PGHOST: recipes-db
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: recipes
+    ports:
+      - "4001:4001"
+
+  users-service:
+    build: ./users-service
+    restart: unless-stopped
+    depends_on:
+      - users-db
+    environment:
+      PORT: 4002
+      PGHOST: users-db
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: users
+      JWT_SECRET: change_this_secret_in_production
+    ports:
+      - "4002:4002"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    restart: unless-stopped
+    depends_on:
+      - recipes-service
+      - users-service
+      - frontend
+    ports:
+      - "8080:80"
+
+volumes:
+  recipes_data:
+  users_data:

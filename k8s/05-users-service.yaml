@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: users-service
+  namespace: tastecameroon
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels: { app: users-service }
+  template:
+    metadata:
+      labels: { app: users-service }
+    spec:
+      containers:
+        - name: users-service
+          image: tastecameroon-users-service:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 4002 }]
+          env:
+            - { name: PORT, value: "4002" }
+            - name: PGHOST
+              valueFrom: { configMapKeyRef: { name: tastecameroon-config, key: USERS_PGHOST } }
+            - name: PGPORT
+              valueFrom: { configMapKeyRef: { name: tastecameroon-config, key: USERS_PGPORT } }
+            - name: PGDATABASE
+              valueFrom: { configMapKeyRef: { name: tastecameroon-config, key: USERS_PGDATABASE } }
+            - name: PGUSER
+              valueFrom: { secretKeyRef: { name: tastecameroon-secrets, key: PGUSER } }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: tastecameroon-secrets, key: PGPASSWORD } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: tastecameroon-secrets, key: JWT_SECRET } }
+          readinessProbe:
+            httpGet: { path: /health, port: 4002 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 4002 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: users-service
+  namespace: tastecameroon
+spec:
+  selector: { app: users-service }
+  ports: [{ port: 4002, targetPort: 4002 }]

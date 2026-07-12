@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recipes-service
+  namespace: tastecameroon
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels: { app: recipes-service }
+  template:
+    metadata:
+      labels: { app: recipes-service }
+    spec:
+      containers:
+        - name: recipes-service
+          image: tastecameroon-recipes-service:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 4001 }]
+          env:
+            - { name: PORT, value: "4001" }
+            - name: PGHOST
+              valueFrom: { configMapKeyRef: { name: tastecameroon-config, key: RECIPES_PGHOST } }
+            - name: PGPORT
+              valueFrom: { configMapKeyRef: { name: tastecameroon-config, key: RECIPES_PGPORT } }
+            - name: PGDATABASE
+              valueFrom: { configMapKeyRef: { name: tastecameroon-config, key: RECIPES_PGDATABASE } }
+            - name: PGUSER
+              valueFrom: { secretKeyRef: { name: tastecameroon-secrets, key: PGUSER } }
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: tastecameroon-secrets, key: PGPASSWORD } }
+          readinessProbe:
+            httpGet: { path: /health, port: 4001 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 4001 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: recipes-service
+  namespace: tastecameroon
+spec:
+  selector: { app: recipes-service }
+  ports: [{ port: 4001, targetPort: 4001 }]

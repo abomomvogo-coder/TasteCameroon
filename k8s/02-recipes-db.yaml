@@ -1,0 +1,161 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: recipes-db-pvc
+  namespace: tastecameroon
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: recipes-seed
+  namespace: tastecameroon
+data:
+  seed.sql: |
+    -- TasteCameroon: recipes-service schema + seed data (corrected regional dishes)
+
+    CREATE TABLE IF NOT EXISTS regions (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(100) UNIQUE NOT NULL,
+      description TEXT,
+      image_url TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS recipes (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(150) NOT NULL,
+      region_id INTEGER REFERENCES regions(id),
+      ingredients TEXT[] NOT NULL,
+      preparation TEXT NOT NULL,
+      cook_time_minutes INTEGER,
+      category VARCHAR(50),
+      image_url TEXT,
+      cultural_note TEXT,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+
+    INSERT INTO regions (name, description, image_url) VALUES
+    ('Littoral', 'Coastal region, home to Douala; cuisine built on leafy greens, fish and palm oil.', '/images/regions/littoral.jpg'),
+    ('West', 'Grassfields highlands; hearty steamed and stewed dishes tied to Bamileke tradition.', '/images/regions/west.jpg'),
+    ('Northwest', 'Home to Achu and palace cuisine, built around pounded cocoyam and yellow soup.', '/images/regions/northwest.jpg'),
+    ('Southwest', 'Forest and coastal blend; Eru with waterfufu is the signature dish.', '/images/regions/southwest.jpg'),
+    ('Centre', 'Home to Yaounde; Beti/Ewondo cuisine built on cassava leaves and coconut.', '/images/regions/centre.jpg'),
+    ('North', 'Sahel-influenced cuisine; millet-based staples shared with Adamawa and the Far North.', '/images/regions/north.jpg'),
+    ('Far North', 'Arid region; millet couscous (boule de mil) is the daily staple.', '/images/regions/far-north.jpg'),
+    ('Adamawa', 'Pastoral highlands; millet and beef dishes shared with the northern regions.', '/images/regions/adamawa.jpg'),
+    ('East', 'Forest region bordering Congo; leafy stews with peanut paste and bushmeat.', '/images/regions/east.jpg'),
+    ('South', 'Equatorial forest; known for exotic fruits and the festive DG dish.', '/images/regions/south.jpg')
+    ON CONFLICT (name) DO NOTHING;
+
+    INSERT INTO recipes (name, region_id, ingredients, preparation, cook_time_minutes, category, image_url, cultural_note) VALUES
+
+    ('Kwem', (SELECT id FROM regions WHERE name='Centre'),
+      ARRAY['Cassava leaves (pounded)', 'Coconut juice / grated coconut', 'Sugar (optional)', 'Salt', 'Water'],
+      'Pound the cassava leaves finely. Simmer them slowly until tender, then mix in coconut juice or grated coconut. Some versions add a little sugar, others leave it savory. Cook down until the mixture thickens.',
+      90, 'Main dish', '/images/recipes/kwem.jpg',
+      'A signature Beti/Ewondo dish from the Centre region: pounded cassava leaves cooked with coconut, served with plantain, macabo, cassava, or eaten on its own.'),
+
+    ('Ndole', (SELECT id FROM regions WHERE name='Littoral'),
+      ARRAY['Ndole leaves (bitter leaf, spinach family)', 'Ground peanuts', 'Smoked fish', 'Beef or shrimp', 'Crayfish', 'Palm oil', 'Onion', 'Garlic'],
+      'Wash and boil the ndole leaves to reduce bitterness. Blend peanuts into a smooth paste. Saute onion and garlic in palm oil, add meat and smoked fish, then stir in the peanut paste and leaves. Simmer slowly until the sauce thickens -- this dish takes time to prepare properly.',
+      120, 'Main dish', '/images/recipes/ndole.jpg',
+      'The most widely known dish of the Littoral region, made from leaves in the spinach family cooked in peanut paste. Served with plantain, rice, macabo, tubers, or cassava.'),
+
+    ('Koki', (SELECT id FROM regions WHERE name='West'),
+      ARRAY['Black-eyed peas', 'Palm oil', 'Crayfish', 'Salt', 'Banana leaves'],
+      'Peel and blend black-eyed peas into a paste. Mix with palm oil, crayfish and salt. Wrap in banana leaves and steam for about an hour until firm.',
+      75, 'Side dish', '/images/recipes/koki.jpg',
+      'A steamed bean cake from the West region. Some households also prepare a yellow-soup-style dish for special occasions -- the West has more than one culinary tradition worth exploring.'),
+
+    ('Achu', (SELECT id FROM regions WHERE name='Northwest'),
+      ARRAY['Cocoyam (pounded)', 'Palm oil', 'Meat', 'Salt', 'Ground spices'],
+      'Boil and pound cocoyam into a smooth swallow. Prepare the yellow soup by combining palm oil, salt, ground spices and meat, simmered together until rich and fragrant. Serve the pounded cocoyam with the yellow soup poured over it.',
+      120, 'Main dish', '/images/recipes/achu.jpg',
+      'A pounded cocoyam dish from the Northwest, always served with its iconic yellow soup made from palm oil, salt, spices and meat -- closely tied to Northwest palace tradition.'),
+
+    ('Eru', (SELECT id FROM regions WHERE name='Southwest'),
+      ARRAY['Eru leaves', 'Waterleaf (spinach family)', 'Palm oil', 'Smoked fish', 'Beef or kanda (cow skin)', 'Crayfish'],
+      'Shred the eru leaves finely. Boil the waterleaf, then combine both leaves with palm oil, smoked fish, crayfish and your choice of meat or kanda. Simmer until the leaves are tender and the flavors combine -- this dish takes real patience to get right.',
+      90, 'Main dish', '/images/recipes/eru.jpg',
+      'A labor-intensive Southwest dish combining eru leaves and waterleaf, always served with waterfufu (a cassava-based swallow).'),
+
+    ('Boule de mil', (SELECT id FROM regions WHERE name='North'),
+      ARRAY['Millet flour', 'Water', 'Beef', 'Corn', 'Sorghum'],
+      'Bring water to a boil and gradually whisk in millet flour, stirring continuously until it forms a smooth, firm ball (similar to a couscous). Serve with a beef, corn or sorghum-based accompaniment.',
+      45, 'Staple', '/images/recipes/boule-de-mil.jpg',
+      'The daily staple across the North, sharing this millet tradition with Adamawa and the Far North.'),
+
+    ('Boule de mil', (SELECT id FROM regions WHERE name='Far North'),
+      ARRAY['Millet flour', 'Water', 'Beef', 'Corn', 'Sorghum'],
+      'Bring water to a boil and gradually whisk in millet flour, stirring continuously until it forms a smooth, firm ball. Serve with beef, corn or sorghum.',
+      45, 'Staple', '/images/recipes/boule-de-mil.jpg',
+      'A staple of the Far North, made from millet flour and shared across the three northern regions.'),
+
+    ('Boule de mil', (SELECT id FROM regions WHERE name='Adamawa'),
+      ARRAY['Millet flour', 'Water', 'Beef', 'Corn', 'Sorghum'],
+      'Bring water to a boil and gradually whisk in millet flour, stirring continuously until it forms a smooth, firm ball. Serve with beef, corn or sorghum.',
+      45, 'Staple', '/images/recipes/boule-de-mil.jpg',
+      'Also eaten across the Adamawa highlands, this millet ball is shared with the North and Far North.'),
+
+    ('Coco', (SELECT id FROM regions WHERE name='East'),
+      ARRAY['Leafy greens', 'Ground peanut paste', 'Bushmeat', 'Salt', 'Condiments'],
+      'Cook the leaves down until tender, then stir in the ground peanut paste and simmer with bushmeat until the sauce thickens. Serve with cassava couscous.',
+      90, 'Main dish', '/images/recipes/coco.jpg',
+      'A signature dish of the East region combining leafy greens with peanut paste, traditionally served with cassava couscous and bushmeat.'),
+
+    ('DG (Directeur General)', (SELECT id FROM regions WHERE name='South'),
+      ARRAY['Chicken', 'Ripe plantain', 'Carrots', 'Onion', 'Tomatoes', 'Green pepper', 'Condiments'],
+      'Fry the ripe plantain until golden. Separately saute the chicken with onion, tomatoes, carrots and pepper until well cooked. Combine the fried plantain with the chicken sauce just before serving.',
+      60, 'Main dish', '/images/recipes/dg.jpg',
+      'A festive South-region favorite built around exotic fruit and vegetables, named "DG" after its status as a dish fit for a company director.')
+
+    ON CONFLICT DO NOTHING;
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recipes-db
+  namespace: tastecameroon
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: recipes-db }
+  template:
+    metadata:
+      labels: { app: recipes-db }
+    spec:
+      containers:
+        - name: recipes-db
+          image: postgres:16-alpine
+          ports: [{ containerPort: 5432 }]
+          env:
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: tastecameroon-secrets, key: PGUSER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: tastecameroon-secrets, key: PGPASSWORD } }
+            - name: POSTGRES_DB
+              valueFrom: { configMapKeyRef: { name: tastecameroon-config, key: RECIPES_PGDATABASE } }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data, subPath: pgdata }
+            - { name: seed, mountPath: /docker-entrypoint-initdb.d }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: recipes-db-pvc }
+        - name: seed
+          configMap: { name: recipes-seed }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: recipes-db
+  namespace: tastecameroon
+spec:
+  selector: { app: recipes-db }
+  ports: [{ port: 5432, targetPort: 5432 }]
