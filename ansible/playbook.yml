@@ -1,0 +1,7 @@
+---
+- name: Deploy TasteCameroon to production server
+  hosts: web
+  become: true
+  roles:
+    - docker
+    - deploy

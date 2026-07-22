@@ -1,0 +1,20 @@
+---
+- name: Create project directory on remote server
+  file:
+    path: /home/{{ ansible_user }}/tastecameroon
+    state: directory
+    mode: '0755'
+
+- name: Copy project files to remote server
+  synchronize:
+    src: "{{ playbook_dir }}/../"
+    dest: /home/{{ ansible_user }}/tastecameroon
+    rsync_opts:
+      - "--exclude=.git"
+      - "--exclude=ansible"
+      - "--exclude=node_modules"
+
+- name: Deploy application with Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: /home/{{ ansible_user }}/tastecameroon
+    state: present

@@ -1,0 +1,36 @@
+---
+- name: Install required packages for TasteCameroon infrastructure
+  hosts: local
+  become: true
+  tasks:
+    - name: Update apt package cache
+      apt:
+        update_cache: yes
+
+    - name: Install Nginx (reverse proxy reference)
+      apt:
+        name: nginx
+        state: present
+
+    - name: Install Git
+      apt:
+        name: git
+        state: present
+
+    - name: Install curl
+      apt:
+        name: curl
+        state: present
+
+    - name: Confirm installed package versions
+      command: "{{ item }} --version"
+      loop:
+        - nginx
+        - git
+        - curl
+      register: version_output
+      changed_when: false
+
+    - name: Show installed versions
+      debug:
+        var: version_output.results

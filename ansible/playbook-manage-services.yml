@@ -1,0 +1,32 @@
+---
+- name: Configure and start services for TasteCameroon infrastructure
+  hosts: local
+  become: true
+  tasks:
+    - name: Ensure Nginx service is enabled and started
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Deploy a placeholder landing page
+      copy:
+        content: |
+          <html>
+            <head><title>TasteCameroon - Infra Node</title></head>
+            <body>
+              <h1>TasteCameroon infrastructure node provisioned by Ansible</h1>
+              <p>This page confirms Nginx was installed and started via Ansible.</p>
+            </body>
+          </html>
+        dest: /var/www/html/index.html
+
+    - name: Verify Nginx is responding
+      uri:
+        url: http://localhost/
+        return_content: yes
+      register: nginx_check
+
+    - name: Show Nginx response snippet
+      debug:
+        msg: "Nginx responded with status {{ nginx_check.status }}"
